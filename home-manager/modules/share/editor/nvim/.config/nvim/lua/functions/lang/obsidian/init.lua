@@ -262,8 +262,7 @@ local function time_tracker(ctx)
 ---
 ## 🕐 Time tracker
 
-- [[patient-account]]: 
-- [[patient-context]]: 
+- [[preventive-continuous-care]]: 
 - administration: 
 - maintenance: ]=]
   end
