@@ -5,7 +5,10 @@
 
 { config, symlinkRoot, ...}: {
 
-  xdg.configFile."mise/config.toml".source = config.lib.file.mkOutOfStoreSymlink "${symlinkRoot}/home-manager/modules/share/code/mise/.config/mise/config.toml";
+  xdg.configFile = {
+    "mise/config.toml".source = config.lib.file.mkOutOfStoreSymlink "${symlinkRoot}/home-manager/modules/share/code/mise/.config/mise/config.toml";
+    "mise/conf.d/usage.toml".source = ./.config/mise/conf.d/usage.toml;
+  };
 
   home.sessionVariables = {
     # print only stdout/stderr from tasks and nothing from mise
