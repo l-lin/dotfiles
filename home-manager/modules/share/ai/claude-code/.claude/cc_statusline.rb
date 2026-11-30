@@ -2,124 +2,146 @@
 #
 # Generate claude-code statusline.
 #
-# The input's format is:
+#   ┌────────────────────────────────────────────────────┐
+#   │ <context> <cost>                           <model> │  line 1
+#   │ <cwd>                                     <branch> │  line 2
+#   │ <skills: name, name, ...>                          │  line 3, only when skills were invoked
+#   └────────────────────────────────────────────────────┘
+#
+# Nerd Font icons are \u escapes, as some editors and tools drop private-use glyphs.
+#
+# Input fields used (stdin JSON):
 #
 # ```json
 # {
-#   "hook_event_name": "Status",
-#   "session_id": "abc123...",
-#   "transcript_path": "/path/to/transcript.json",
 #   "cwd": "/current/working/directory",
-#   "model": {
-#     "id": "claude-opus-4-1",
-#     "display_name": "Opus"
-#   },
-#   "workspace": {
-#     "current_dir": "/current/working/directory",
-#     "project_dir": "/original/project/directory"
-#   },
-#   "version": "1.0.80",
-#   "output_style": {
-#     "name": "default"
-#   },
-#   "context_window": {
-#     "total_input_tokens": 300,
-#     "total_output_tokens": 144,
-#     "context_window_size": 200000,
-#     "current_usage": {
-#       "input_tokens": 10,
-#       "output_tokens": 127,
-#       "cache_creation_input_tokens": 7177,
-#       "cache_read_input_tokens": 17029
-#     },
-#     "used_percentage": 12,
-#     "remaining_percentage": 88
-#   },
-#   "exceeds_200k_tokens": false,
-#   "vim": {
-#     "mode": "INSERT"
-#   }
-#   "cost": {
-#     "total_cost_usd": 0.01234,
-#     "total_duration_ms": 45000,
-#     "total_api_duration_ms": 2300,
-#     "total_lines_added": 156,
-#     "total_lines_removed": 23
-#   }
+#   "transcript_path": "/path/to/transcript.jsonl",
+#   "model": { "id": "claude-opus-4-1" },
+#   "context_window": { "total_input_tokens": 45000, "used_percentage": 22 },
+#   "cost": { "total_cost_usd": 0.12 }
 # }
 # ```
 # src: https://code.claude.com/docs/en/statusline#available-data
 #
+# Claude Code gives the terminal width in COLUMNS. Lines wider than COLUMNS - 4 are cut with "…".
+#
 
-require("json")
+require('json')
 
 RED = "\e[31m"
-GREEN = "\e[32m"
-ORANGE = "\e[33m"
 BLUE = "\e[34m"
-GREY = "\e[37m"
+ORANGE = "\e[33m"
 RESET = "\e[0m"
 
-def compute_context_length(transcript_path)
-  return 0 unless File.exist?(transcript_path)
+SKILL_META_PREFIX = 'Base directory for this skill:'
 
-  last_assistant_entry = File.foreach(transcript_path)
-    .map { |line| JSON.parse(line.strip) }
-    .reverse
-    .find { |entry| entry.dig("message", "role") == "assistant" && entry.dig("message", "usage", "input_tokens").is_a?(Integer) }
-
-  input_tokens = last_assistant_entry&.dig("message", "usage", "input_tokens") || 0
-  cache_creation_input_tokens = last_assistant_entry&.dig("message", "usage", "cache_creation_input_tokens") || 0
-  cache_read_input_tokens = last_assistant_entry&.dig("message", "usage", "cache_read_input_tokens") || 0
-
-  input_tokens + cache_creation_input_tokens + cache_read_input_tokens
-end
-
-def format_context_length(context_length, context_percentage)
-  formatted = context_length >= 1000 ? (context_length / 1000).to_s + "K" : context_length.to_s
-
-  if context_length < 50000
-    "#{BLUE} #{formatted}(#{context_percentage}%)#{RESET}"
-  elsif context_length < 100000
-    "#{ORANGE} #{formatted}(#{context_percentage}%)#{RESET}"
-  else
-    "#{RED} #{formatted}(#{context_percentage}%)#{RESET}"
+Segment = Struct.new(:text, :color) do
+  # no endless def: Claude Code can run this with macOS system Ruby 2.6
+  def to_s
+    "#{color}#{text}#{RESET}"
   end
 end
 
-def format_cwd(cwd)
-  "#{BLUE} #{cwd.split("/").last}#{RESET}"
+def context_segment(tokens, percentage)
+  formatted = tokens >= 1000 ? "#{tokens / 1000}K" : tokens.to_s
+  color =
+    if tokens < 100_000 then BLUE
+    elsif tokens < 300_000 then ORANGE
+    else RED
+    end
+  Segment.new("\uEB6D #{formatted}(#{percentage}%)", color)
 end
 
-def format_model(model_id)
-  "#{BLUE}󰚩 #{model_id}#{RESET}"
+def cost_segment(total_cost_usd)
+  color =
+    if total_cost_usd < 1 then BLUE
+    elsif total_cost_usd < 3 then ORANGE
+    else RED
+    end
+  Segment.new("\uEFCA $%.2f" % total_cost_usd, color)
 end
 
-def format_cost(total_cost_usd)
-  formatted = "$%.4f" % total_cost_usd
-  if total_cost_usd < 1
-    "#{BLUE} #{formatted}#{RESET}"
-  elsif total_cost_usd < 3
-    "#{ORANGE} #{formatted}#{RESET}"
-  else
-    "#{RED} #{formatted}#{RESET}"
+def git_branch(cwd)
+  branch = IO.popen(['git', '-C', cwd, 'branch', '--show-current'], err: File::NULL, &:read).strip
+  branch.empty? ? nil : branch
+rescue SystemCallError
+  nil
+end
+
+# Two transcript shapes record a skill invocation:
+#
+#   model call : assistant tool_use { name: "Skill", input: { skill: "plugin:name" } }
+#   user /name : user text "Base directory for this skill: /…/skills/name"
+#
+# Plugin prefix is dropped so both shapes give the same name.
+def invoked_skills(transcript_path)
+  return [] unless transcript_path && File.exist?(transcript_path)
+
+  skills = []
+  File.foreach(transcript_path) do |line|
+    # skip JSON.parse on most lines, transcripts can be many MB
+    next unless line.include?('"Skill"') || line.include?(SKILL_META_PREFIX)
+
+    entry = JSON.parse(line)
+    next if entry['isSidechain']
+
+    content = entry.dig('message', 'content')
+    next unless content.is_a?(Array)
+
+    content.each do |item|
+      if item['type'] == 'tool_use' && item['name'] == 'Skill'
+        skills << item.dig('input', 'skill').to_s.split(':').last
+      elsif item['type'] == 'text' && item['text'].to_s.start_with?(SKILL_META_PREFIX)
+        skills << File.basename(item['text'].lines.first.delete_prefix(SKILL_META_PREFIX).strip)
+      end
+    end
+  rescue JSON::ParserError
+    next
   end
+  skills.compact.reject(&:empty?).uniq
+end
+
+def truncate(text, max)
+  return '' if max <= 0
+
+  text.length > max ? "#{text[0, max - 1]}…" : text
+end
+
+# left stays whole, right is cut first, so cwd and cost stay visible
+def two_sided_line(left, right, width)
+  left_text = left.map(&:text).join(' ')
+  return left.join(' ') if right.nil?
+
+  right_max = width - left_text.length - 1
+  return left.join(' ') if right_max < 2
+
+  right_text = truncate(right.text, right_max)
+  gap = ' ' * (width - left_text.length - right_text.length)
+  "#{left.join(' ')}#{gap}#{Segment.new(right_text, right.color)}"
 end
 
 begin
-  input = STDIN.read
-  data = JSON.parse(input)
+  data = JSON.parse(STDIN.read)
 
-  transcript_path = data["transcript_path"]
+  width = (ENV['COLUMNS'] || 80).to_i - 4
+  cwd = data['cwd']
 
-  cwd = data["cwd"].split("/").last
-  context_length = compute_context_length(transcript_path)
-  context_percentage = data.dig('context_window', 'used_percentage') || 0
-
-  model_id = data.dig('model', 'id') || 'unknown'
+  tokens = data.dig('context_window', 'total_input_tokens') || 0
+  percentage = data.dig('context_window', 'used_percentage') || 0
   total_cost_usd = data.dig('cost', 'total_cost_usd') || 0.0
+  model_id = data.dig('model', 'id') || 'unknown'
+  branch = git_branch(cwd)
+  skills = invoked_skills(data['transcript_path'])
 
-  puts "#{RESET}#{format_cwd(cwd)} #{format_model(model_id)} #{format_context_length(context_length, context_percentage)} #{format_cost(total_cost_usd)}"
-rescue => e
+  lines = [
+    two_sided_line([context_segment(tokens, percentage), cost_segment(total_cost_usd)],
+                   Segment.new("\u{F06A9} #{model_id}", BLUE), width),
+    two_sided_line([Segment.new("\uE5FE #{File.basename(cwd)}", BLUE)],
+                   branch && Segment.new("\uE0A0 #{branch}", BLUE), width)
+  ]
+  lines << Segment.new(truncate("\uEF01 #{skills.join(', ')}", width), BLUE).to_s unless skills.empty?
+
+  puts(lines.map { |line| "#{RESET}#{line}" })
+rescue StandardError => e
   puts "#{RESET}#{RED}ERROR: #{e.message}#{RESET}"
 end
