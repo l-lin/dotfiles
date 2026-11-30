@@ -39,6 +39,11 @@ flags = ["--sort", "updated", "--order", "desc", "--state", "open", "--author", 
 auto_refresh = true
 
 [[pull_requests.searches]]
-label = "Assigned to me"
-flags = ["--assignee", "@me", "--limit", "100", "--state", "open", "--sort", "updated", "--order", "desc"]
+label = "To review"
+flags = ["--assignee", "@me", "--limit", "100", "--state", "open", "--sort", "updated", "--review", "required", "--order", "desc"]
+auto_refresh = true
+
+[[pull_requests.searches]]
+label = "Approved"
+flags = ["--assignee", "@me", "--limit", "100", "--state", "open", "--sort", "updated", "--review", "approved", "--order", "desc"]
 auto_refresh = true
