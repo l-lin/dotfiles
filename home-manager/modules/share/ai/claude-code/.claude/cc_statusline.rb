@@ -29,7 +29,7 @@
 require('json')
 
 RED = "\e[31m"
-BLUE = "\e[34m"
+GREY = "\e[38;5;248m"
 ORANGE = "\e[33m"
 RESET = "\e[0m"
 
@@ -45,7 +45,7 @@ end
 def context_segment(tokens, percentage)
   formatted = tokens >= 1000 ? "#{tokens / 1000}K" : tokens.to_s
   color =
-    if tokens < 100_000 then BLUE
+    if tokens < 100_000 then GREY
     elsif tokens < 300_000 then ORANGE
     else RED
     end
@@ -54,7 +54,7 @@ end
 
 def cost_segment(total_cost_usd)
   color =
-    if total_cost_usd < 1 then BLUE
+    if total_cost_usd < 1 then GREY
     elsif total_cost_usd < 3 then ORANGE
     else RED
     end
@@ -135,11 +135,11 @@ begin
 
   lines = [
     two_sided_line([context_segment(tokens, percentage), cost_segment(total_cost_usd)],
-                   Segment.new("\u{F06A9} #{model_id}", BLUE), width),
-    two_sided_line([Segment.new("\uE5FE #{File.basename(cwd)}", BLUE)],
-                   branch && Segment.new("\uE0A0 #{branch}", BLUE), width)
+                   Segment.new("\u{F06A9} #{model_id}", GREY), width),
+    two_sided_line([Segment.new("\uE5FE #{File.basename(cwd)}", GREY)],
+                   branch && Segment.new("\uE0A0 #{branch}", GREY), width)
   ]
-  lines << Segment.new(truncate("\uEF01 #{skills.join(', ')}", width), BLUE).to_s unless skills.empty?
+  lines << Segment.new(truncate("\uEF01 #{skills.join(', ')}", width), GREY).to_s unless skills.empty?
 
   puts(lines.map { |line| "#{RESET}#{line}" })
 rescue StandardError => e
