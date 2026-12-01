@@ -44,6 +44,11 @@ flags = ["--assignee", "@me", "--limit", "100", "--state", "open", "--sort", "up
 auto_refresh = true
 
 [[pull_requests.searches]]
+label = "Reviewed"
+flags = ["--assignee", "@me", "--limit", "100", "--state", "open", "--sort", "updated", "--review", "changes_requested", "--order", "desc"]
+auto_refresh = true
+
+[[pull_requests.searches]]
 label = "Approved"
 flags = ["--assignee", "@me", "--limit", "100", "--state", "open", "--sort", "updated", "--review", "approved", "--order", "desc"]
 auto_refresh = true
