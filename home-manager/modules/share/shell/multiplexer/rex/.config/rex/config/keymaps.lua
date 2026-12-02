@@ -104,7 +104,7 @@ rex.bind("ctrl+q>shift+l", "last_session")
 --
 rex.bind("ctrl+q>shift+9", "session.previous")
 rex.bind("ctrl+q>shift+0", "session.next")
-rex.bind("ctrl+q>shift+4", "session.rename") -- c-$
+rex.bind("ctrl+q>.", "session.rename")
 
 --
 -- Tabs
