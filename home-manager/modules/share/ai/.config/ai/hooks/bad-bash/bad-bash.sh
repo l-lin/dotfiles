@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse hook on Bash: blocks two patterns that reliably trigger permission prompts.
 #   1. `cd <path> && git ...`   — use `git -C <path> ...` instead
-#   2. 3+ commands chained with `&&` — split into separate Bash calls (parallel where independent)
+#   2. 5+ commands chained with `&&` — split into separate Bash calls (parallel where independent)
 # Exits 2 with stderr message so Claude sees feedback and rewrites the call.
 # src: https://www.glenneggleton.com/blog/claude-code-hooks-cut-permission-prompts-95-percent
 
@@ -9,9 +9,9 @@ set -eu pipefail
 
 cmd=$(jq -r '.tool_input.command // ""')
 
-# Rule: 3+ commands chained with `&&` (i.e. 2+ `&&` operators)
+# Rule: 5+ commands chained with `&&` (i.e. 4+ `&&` operators)
 amp_count=$(printf '%s' "$cmd" | grep -oE '&&' | wc -l | tr -d '[:space:]' || echo 0)
-if [ "${amp_count:-0}" -ge 2 ]; then
+if [ "${amp_count:-0}" -ge 4 ]; then
   {
     echo "Blocked:"
     echo "  Long \`&&\` chain ($((amp_count + 1)) commands). Long chains trigger permission prompts."
