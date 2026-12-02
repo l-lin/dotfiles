@@ -1,1 +1,1 @@
-"${ZSH_CUSTOM}" path:plugins/rex kind:defer
+"${ZSH_CUSTOM}" path:plugins/rex

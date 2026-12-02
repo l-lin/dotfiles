@@ -20,7 +20,8 @@ local function open_agent(ctx, args)
     flavor = "com.superlogical.terminal.shell",
     -- login defaults to true, even with shell = "none". Rex then runs the agent under
     -- root-owned /usr/bin/login and cannot read its cwd, so new panes start in ~.
-    options = { cwd = cwd, shell = "none", login = false, command = { "zsh", "-ic", command } },
+    -- Use Zsh login startup without the Rex login wrapper.
+    options = { cwd = cwd, shell = "none", login = false, command = { "zsh", "-lic", command } },
   })
 
   local result
