@@ -10,9 +10,7 @@ disable-model-invocation: true
 - For each `AI!` comment, treat the remainder of the line as an inline suggestion and implement the change in the nearby code after reading the entire file
   - Make minimal, local changes aligned with each `AI!` hint
   - Do not make any non-trivial decisions yourself - if instructions are unclear, ask a clarifying question using `ask-user-question` tool
-  - If the suggestion cannot be implemented with minimal changes, prompt the user to create a markdown plan instead
-- For each `AI?` comment, answer the question using the current context
-  - Respond in the format: `<filename>:<line>: <your answer>`
+- For each `AI?` comment, answer the question using the current context by replacing the line/text block containing the placeholder and with 🤖 as prefix
 - After updates and answers, delete all `AI!/AI?` comments you processed
 
 ## Comment parsing guidance
