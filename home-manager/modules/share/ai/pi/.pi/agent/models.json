@@ -6,7 +6,7 @@
       "apiKey": "none",
       "models": [
         {
-          "id": "qwen3.6",
+          "id": "qwen4",
           "contextWindow": 131072,
           "input": ["text", "image"],
           "reasoning": true
