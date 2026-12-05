@@ -4,8 +4,10 @@ end
 
 -- Rex reports the TUI process, not the embedded Neovim server.
 local function start_server(info)
+  -- After :restart, the original TUI reconnects through a socket.
+  local local_tui_stream = info.stream == "stdio" or (vim.v.startreason == "restart" and info.stream == "socket")
   local client = info.client
-  if info.stream ~= "stdio" or not client or client.name ~= "nvim-tui" then
+  if not local_tui_stream or not client or client.name ~= "nvim-tui" then
     return false
   end
 
