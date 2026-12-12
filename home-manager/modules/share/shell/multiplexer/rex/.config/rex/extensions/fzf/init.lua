@@ -41,8 +41,9 @@ local function open_fzf(ctx, mode)
   local window_id = description.block.window_id
   local zoomed_block_id = zoomed_block(ctx.session_id, window_id)
 
-  local cwd, command
+  local cwd, command, bounds
   if mode == "tabs" then
+    bounds = { 0.4, 0, 0.25, 0.5 }
     command = {
       "zsh",
       tabs_script,
@@ -54,6 +55,7 @@ local function open_fzf(ctx, mode)
       ctx.client_id or "",
     }
   else
+    bounds = { 0.05, 0.05, 0.9, 0.9 }
     cwd = current_cwd(ctx.block_id)
     command = { "zsh", fzf_script, mode, ctx.session_id, ctx.block_id, zoomed_block_id }
   end
@@ -61,7 +63,7 @@ local function open_fzf(ctx, mode)
   return assert(rex.session.new_layer({
     session_id = ctx.session_id,
     window_id = window_id,
-    bounds = { 0.05, 0.05, 0.9, 0.9 },
+    bounds = bounds,
     focus = true,
     layout = rex.layout.block({
       flavor = "com.superlogical.terminal.shell",

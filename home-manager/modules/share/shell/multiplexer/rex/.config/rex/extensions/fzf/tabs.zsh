@@ -32,9 +32,10 @@ restore_focus() {
 }
 
 list_tabs() {
-    local current_window="$1"
-    printf '%s\n' $'-\t-\t-\tSession\tTab'
-    rex do "$lua_script" --json "current=$current_window" "history=$state_dir" | jq -r '.rows[]?'
+    local current_window="$1" start_script="${2-}"
+    local -a args=("current=$current_window" "history=$state_dir")
+    [[ -n "$start_script" ]] && args+=("start=$start_script")
+    rex do "$lua_script" "${args[@]}"
 }
 
 track_visits() {
@@ -57,15 +58,6 @@ track_visits() {
         done
 }
 
-preview_tab() {
-    local session_id="$1" block_id="$2"
-    if [[ "$block_id" == - ]]; then
-        print 'No terminal pane in this tab.'
-    else
-        rex capture -s "$session_id" -b "$block_id" --trim | tail -n 100
-    fi
-}
-
 close_tab() {
     local session_id="$1" window_id="$2" current_window="$3"
     [[ -n "$current_window" && "$window_id" != "$current_window" ]] || exit 1
@@ -80,24 +72,19 @@ open_picker() {
 
     (( $+functions[__refresh_fzf_default_opts] )) && __refresh_fzf_default_opts
 
-    mkdir -p -- "$state_dir" || exit 1
-    touch -- "$state_dir/tracker.lock" || exit 1
-    rex do "$lua_script" "start=$script" >/dev/null
+    if [[ ! -e "$state_dir/tracker.lock" ]]; then
+        mkdir -p -- "$state_dir" || exit 1
+        touch -- "$state_dir/tracker.lock" || exit 1
+    fi
     record_visit "$current_window"
 
-    local rows tabstop selected exit_code
-    rows=$(list_tabs "$current_window") || exit $?
-    # Use the byte count as an upper bound for the displayed session width.
-    tabstop=$(LC_ALL=C awk -F '\t' 'length($4) > max { max = length($4) } END { print max + 2 }' <<< "$rows")
-
+    local selected exit_code
     selected=$(
-        printf '%s\n' "$rows" |
+        list_tabs "$current_window" "$script" |
         fzf --no-tmux --height=100% --layout=default --no-sort +m +0 +1 \
-            --delimiter=$'\t' --with-nth=4,5 --accept-nth=1,2 \
-            --header-lines=1 --tabstop="$tabstop" --bind=ctrl-z:ignore \
-            --header='Enter: switch | Ctrl-d: close | Alt-p: toggle preview' \
-            --preview="zsh ${(qq)script} preview {1} {3}" \
-            --preview-window='up:65%:border-bottom' \
+            --no-preview --delimiter=$'\t' --with-nth=3 --accept-nth=1,2 \
+            --header-lines=1 --bind=ctrl-z:ignore \
+            --header='Enter: switch | Ctrl-d: close' \
             --bind="ctrl-d:execute-silent(zsh ${(qq)script} close {1} {2} ${(qq)current_window})+reload(zsh ${(qq)script} list ${(qq)current_window})"
     )
     exit_code=$?
@@ -126,7 +113,6 @@ case "$action" in
     open) open_picker "$@" ;;
     track) track_visits ;;
     list) list_tabs "$@" ;;
-    preview) preview_tab "$@" ;;
     close) close_tab "$@" ;;
     *) exit 2 ;;
 esac

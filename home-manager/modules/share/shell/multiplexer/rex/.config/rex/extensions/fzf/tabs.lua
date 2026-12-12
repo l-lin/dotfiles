@@ -1,12 +1,10 @@
-local terminal = "com.superlogical.terminal"
-
 local function start_tracker(script_path)
   -- Detach so closing the floating picker layer does not kill the event tracker.
-  return assert(rex.exec.start({ "zsh", script_path, "track" }, {
+  assert(rex.exec.start({ "zsh", script_path, "track" }, {
     detach = true,
     stderr = false,
     stdout = false,
-  })).pid
+  }))
 end
 
 local function display_label(name, fallback_id)
@@ -15,19 +13,13 @@ local function display_label(name, fallback_id)
   return cleaned
 end
 
-local function preview_block(window)
-  local fallback
-  for _, layer in ipairs(window.layers or {}) do
-    for _, block in ipairs(layer.blocks or {}) do
-      if block.creator_name == terminal and block.label ~= "fzf" then
-        if block.block_id == window.focused_block_id then
-          return block.block_id
-        end
-        fallback = fallback or block.block_id
-      end
-    end
-  end
-  return fallback or "-"
+local function char_len(text)
+  local _, count = text:gsub("[^\128-\191]", "")
+  return count
+end
+
+local function pad_right(text, width)
+  return text .. string.rep(" ", width - char_len(text))
 end
 
 local function last_visit(history_dir, window_id)
@@ -42,20 +34,23 @@ end
 
 local function list_tabs(current_window, history_dir)
   local tabs = {}
+  local width = char_len("Session")
   for _, session in ipairs(assert(rex.call("session.list")).sessions or {}) do
     local attached = rex.session.attach({ session_id = session.session_id })
+    local session_label = display_label(session.label, session.session_id)
     for _, window in ipairs(attached and attached.view and attached.view.windows or {}) do
       if window.window_id ~= current_window then
+        local session_width = char_len(session_label)
+        if session_width > width then
+          width = session_width
+        end
         tabs[#tabs + 1] = {
           index = #tabs + 1,
           time = last_visit(history_dir, window.window_id),
-          row = table.concat({
-            session.session_id,
-            window.window_id,
-            preview_block(window),
-            display_label(session.label, session.session_id),
-            display_label(window.label, window.window_id),
-          }, "\t"),
+          session_id = session.session_id,
+          window_id = window.window_id,
+          session_label = session_label,
+          window_label = display_label(window.label, window.window_id),
         }
       end
     end
@@ -68,14 +63,17 @@ local function list_tabs(current_window, history_dir)
     return a.time > b.time
   end)
 
-  local rows = {}
+  print(table.concat({ "-", "-", pad_right("Session", width) .. "  Tab" }, "\t"))
   for _, tab in ipairs(tabs) do
-    rows[#rows + 1] = tab.row
+    print(table.concat({
+      tab.session_id,
+      tab.window_id,
+      pad_right(tab.session_label, width) .. "  " .. tab.window_label,
+    }, "\t"))
   end
-  return { rows = rows }
 end
 
-if rex.args.start then
-  return start_tracker(rex.args.start)
+if rex.args.start and rex.args.start ~= "" then
+  start_tracker(rex.args.start)
 end
-return list_tabs(rex.args.current, rex.args.history)
+list_tabs(rex.args.current, rex.args.history)
