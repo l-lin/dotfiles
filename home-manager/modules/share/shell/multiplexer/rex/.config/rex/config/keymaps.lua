@@ -82,3 +82,8 @@ rex.bind("ctrl+q>,", "client.tab.rename")
 for index = 1, 9 do
   rex.bind("ctrl+q>" .. index, "client.tab.goto", { index = index })
 end
+
+--
+-- Activity
+--
+rex.bind("ctrl+q>a", "client.sidebar.activity.toggle")
