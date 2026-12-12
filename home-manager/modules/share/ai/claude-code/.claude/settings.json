@@ -62,11 +62,15 @@
   "enabledPlugins": {
     "doctolib-productivity@doctolib": true,
     "doctolib-openspec@doctolib": true,
-    "daip-access-and-explore-data@doctolib": true
+    "daip-access-and-explore-data@doctolib": true,
+    "team-jedi@doctolib": true,
+    "docto-artifacts@doctolib": true,
+    "team-reco@doctolib": true,
+    "doctolib-observability@doctolib": true
   },
   "effortLevel": "medium",
   "showClearContextOnPlanAccept": true,
-  "tui": "default",
+  "tui": "fullscreen",
   "theme": "auto",
   "autoCompactEnabled": false
 }
