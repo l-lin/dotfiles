@@ -23,5 +23,24 @@ function execute_local_pre_commit_hook() {
   fi
 }
 
+function execute_lefthook() {
+  if [ "$LEFTHOOK_VERBOSE" = "1" -o "$LEFTHOOK_VERBOSE" = "true" ]; then
+    set -x
+  fi
+
+  if [ "$LEFTHOOK" = "0" ]; then
+    exit 0
+  fi
+
+  if lefthook -h >/dev/null 2>&1
+  then
+    lefthook "$@"
+  else
+    echo "Can't find lefthook in PATH" >&2
+  fi
+}
+
+
 execute_global_pre_commit_hooks
 execute_local_pre_commit_hook
+execute_lefthook run "pre-commit" "$@"
