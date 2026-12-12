@@ -56,6 +56,7 @@ When rules conflict:
 
 - ALWAYS use `gh` for GitHub operations.
 - `.sandbox/` is LOCAL-ONLY and intentionally gitignored. Use it freely for handoffs, task notes, and temporary scripts.
+  - Put all temporary files in `.sandbox/<YYYY-MM-DD-description>/`, use the current date and a short description of the task in the directory name.
 
 ## Development Principles
 
@@ -88,6 +89,6 @@ When rules conflict:
   - Check semantics last, because it can need a database or network call.
 
 ```
-origin ──► size ──► lexical content ──► syntax ──► semantics
+origin ──> size ──> lexical content ──> syntax ──> semantics
 trusted?   length?  allowed chars?      format?    valid in domain?
 ```
