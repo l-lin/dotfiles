@@ -18,7 +18,7 @@
     "github-copilot/gpt-6-luna",
     "github-copilot/gpt-6.1-sol",
     "github-copilot/gpt-6.2-sol",
-    "github-copilot/gpt-6.2-astra",
+    "github-copilot/gpt-6.3-astra",
     "anthropic/claude-opus-5-5",
     "anthropic/claude-sonnet-5-5",
     "anthropic/claude-haiku-4-5",
@@ -42,7 +42,7 @@
     }
   },
   "hideThinkingBlock": false,
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.10.0",
   "markdown": {
     "codeBlockIntent": ""
   },
