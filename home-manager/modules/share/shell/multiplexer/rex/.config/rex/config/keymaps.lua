@@ -65,6 +65,13 @@ rex.bind("ctrl+q>o", "pane.focus_next")
 -- rex.bind("ctrl+q>w", "pane.go_to")
 -- rex.bind("ctrl+q>ctrl+w", "pane.go_to")
 
+-- Floating pane
+rex.bind("ctrl+q>n", "pane.new_floating")
+rex.bind("ctrl+q>ctrl+n", "pane.new_floating")
+rex.bind("ctrl+q>m", "pane.minimize_floating")
+rex.bind("ctrl+q>ctrl+m", "pane.minimize_floating")
+rex.bind("ctrl+q>shift+n", "pane.float")
+
 --
 -- Sessions
 --
