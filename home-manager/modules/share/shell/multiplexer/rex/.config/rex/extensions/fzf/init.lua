@@ -3,7 +3,7 @@ local terminal = "com.superlogical.terminal"
 local script = debug.getinfo(1, "S").source:gsub("^@", ""):gsub("init%.lua$", "fzf.zsh")
 
 ---@param ctx table The context of the action.
----@param mode 'files' | 'grep' | 'cd'
+---@param mode 'files' | 'grep' | 'cd' | 'tabs'
 local function open_fzf(ctx, mode)
   local description = assert(rex.session.describe_block({
     session_id = ctx.session_id,
@@ -40,7 +40,10 @@ local function open_fzf(ctx, mode)
       options = {
         cwd = cwd,
         shell = "none",
-        command = { "zsh", script, ctx.session_id, ctx.block_id, zoomed_block_id, mode },
+        command = {
+          "zsh", script, ctx.session_id, ctx.block_id, zoomed_block_id, mode,
+          description.block.window_id, ctx.client_id or "",
+        },
       },
     }),
   }))
@@ -67,6 +70,15 @@ rex.action({
     return open_fzf(ctx, "cd")
   end
 })
+rex.action({
+  name = "open_fzf_tabs",
+  title = "Switch Tab",
+  run = function(ctx)
+    return open_fzf(ctx, "tabs")
+  end,
+})
+rex.bind("ctrl+q>w", "open_fzf_tabs")
+rex.bind("ctrl+q>ctrl+w", "open_fzf_tabs")
 rex.bind("ctrl+q>ctrl+g", "open_fzf")
 rex.bind("ctrl+q>alt+g", "open_fzf_grep")
 rex.bind("ctrl+q>alt+c", "open_fzf_cd")

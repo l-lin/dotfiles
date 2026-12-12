@@ -8,14 +8,27 @@ setopt no_aliases
 [[ -n "$REX_BIN_DIR" ]] && export PATH="$REX_BIN_DIR:$PATH"
 # Rex clears zoom when focus moves to the picker.
 # Restore focus before restoring zoom.
-trap '
+restore_focus() {
     rex focus -s "$1" "$2" >/dev/null
     [[ -n "$3" ]] && rex zoom -s "$1" "$3" --on >/dev/null
-' EXIT
+}
+trap 'restore_focus "$1" "$2" "$3"' EXIT
 
 (( $+functions[__refresh_fzf_default_opts] )) && __refresh_fzf_default_opts
 
 local mode="${4-}" selected
+if [[ "$mode" == tabs ]]; then
+    local tabs="${0:A:h}/tabs.zsh"
+    selected=$(zsh "$tabs" pick "$5") || exit $?
+    [[ -n "$selected" ]] || exit 0
+
+    # Restore the source tab before selecting the destination.
+    trap - EXIT
+    restore_focus "$1" "$2" "$3"
+    zsh "$tabs" select "$6" "${selected%%$'\t'*}" "${selected#*$'\t'}"
+    exit $?
+fi
+
 local -a fzf_args=(--no-tmux --height=100% --scheme=path --bind=ctrl-z:ignore)
 
 # grep:  query -> rg -> fzf -> path:line:column:match

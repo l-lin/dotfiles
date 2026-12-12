@@ -62,8 +62,8 @@ rex.bind("ctrl+q>down", "pane.focus.down")
 rex.bind("ctrl+q>up", "pane.focus.up")
 rex.bind("ctrl+q>right", "pane.focus.right")
 rex.bind("ctrl+q>o", "pane.focus_next")
-rex.bind("ctrl+q>w", "pane.go_to")
-rex.bind("ctrl+q>ctrl+w", "pane.go_to")
+-- rex.bind("ctrl+q>w", "pane.go_to")
+-- rex.bind("ctrl+q>ctrl+w", "pane.go_to")
 -- The server keeps the focus history, so mouse and palette switches count too.
 -- Without a cursor, two calls in a row go back and return (like Alt-Tab).
 ---@param ctx rex.action_context
