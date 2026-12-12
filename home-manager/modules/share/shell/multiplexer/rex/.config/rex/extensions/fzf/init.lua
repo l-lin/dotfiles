@@ -1,6 +1,30 @@
 local terminal = "com.superlogical.terminal"
+local extension_dir = debug.getinfo(1, "S").source:gsub("^@", ""):gsub("init%.lua$", "")
+local fzf_script = extension_dir .. "fzf.zsh"
+local tabs_script = extension_dir .. "tabs.zsh"
 
-local script = debug.getinfo(1, "S").source:gsub("^@", ""):gsub("init%.lua$", "fzf.zsh")
+---@param block_id string
+---@return string|nil
+local function current_cwd(block_id)
+  local process = assert(rex.block.call(terminal, "process", { block_id = block_id }))
+  return process.foreground and process.foreground.cwd
+    or process.ancestors and process.ancestors[1] and process.ancestors[1].cwd
+    or process.child and process.child.cwd
+    or process.home
+end
+
+---@param session_id string
+---@param window_id string
+---@return string
+local function zoomed_block(session_id, window_id)
+  local view = assert(rex.session.view({ session_id = session_id }))
+  for _, window in ipairs(view.windows or {}) do
+    if window.window_id == window_id then
+      return window.zoomed_block_id or ""
+    end
+  end
+  return ""
+end
 
 ---@param ctx table The context of the action.
 ---@param mode 'files' | 'grep' | 'cd' | 'tabs'
@@ -14,24 +38,29 @@ local function open_fzf(ctx, mode)
     return false
   end
 
-  local process = assert(rex.block.call(terminal, "process", { block_id = ctx.block_id }))
-  local cwd = process.foreground and process.foreground.cwd
-    or process.ancestors and process.ancestors[1] and process.ancestors[1].cwd
-    or process.child and process.child.cwd
-    or process.home
+  local window_id = description.block.window_id
+  local zoomed_block_id = zoomed_block(ctx.session_id, window_id)
 
-  local view = assert(rex.session.view({ session_id = ctx.session_id }))
-  local zoomed_block_id = ""
-  for _, window in ipairs(view.windows or {}) do
-    if window.window_id == description.block.window_id then
-      zoomed_block_id = window.zoomed_block_id or ""
-      break
-    end
+  local cwd, command
+  if mode == "tabs" then
+    command = {
+      "zsh",
+      tabs_script,
+      "open",
+      ctx.session_id,
+      ctx.block_id,
+      zoomed_block_id,
+      window_id,
+      ctx.client_id or "",
+    }
+  else
+    cwd = current_cwd(ctx.block_id)
+    command = { "zsh", fzf_script, mode, ctx.session_id, ctx.block_id, zoomed_block_id }
   end
 
   return assert(rex.session.new_layer({
     session_id = ctx.session_id,
-    window_id = description.block.window_id,
+    window_id = window_id,
     bounds = { 0.05, 0.05, 0.9, 0.9 },
     focus = true,
     layout = rex.layout.block({
@@ -40,10 +69,7 @@ local function open_fzf(ctx, mode)
       options = {
         cwd = cwd,
         shell = "none",
-        command = {
-          "zsh", script, ctx.session_id, ctx.block_id, zoomed_block_id, mode,
-          description.block.window_id, ctx.client_id or "",
-        },
+        command = command,
       },
     }),
   }))
