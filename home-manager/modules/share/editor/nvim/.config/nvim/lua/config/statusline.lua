@@ -73,7 +73,7 @@ end
 ---Copilot enabled/disabled indicator
 ---@return string
 local function get_copilot_status()
-  local icon = " "
+  local icon = ""
   -- TODO: coupled to copilot.lua plugin, which is not great.
   -- Must find a better way to check if copilot is enabled without depending on the plugin's internal API
   local client = package.loaded["copilot.client"]
@@ -92,6 +92,11 @@ local function get_lsp_status()
   end
 
   return lsp_status.get_statusline(vim.api.nvim_get_current_buf())
+end
+
+---@return string
+local function get_modified_status()
+  return vim.bo.modified and "" or ""
 end
 
 ---@return string
@@ -121,7 +126,7 @@ function M.build()
   local ft = vim.bo.filetype
   local git_branch = get_git_branch()
 
-  local left = join_segments({ get_copilot_status(), get_diagnostics() })
+  local left = join_segments({ get_copilot_status(), get_modified_status(), get_diagnostics() })
   local right = join_segments({
     get_lsp_status(),
     ft ~= "" and get_file_icon() .. ft or "",
