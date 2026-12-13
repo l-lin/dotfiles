@@ -50,10 +50,10 @@ describe("Genie status display", function()
     local status, buf = given_status()
     -- WHEN the status updates.
     status:update("Thinking: first\nlatest λ\n\n \t\n")
-    -- THEN one display row appears above the selection.
+    -- THEN one display row appears below the entire selection at file line 1.
     local actual = when_display(status)
-    assert.are.equal(0, actual[1])
-    assert.is_true(actual[3].virt_lines_above)
+    assert.are.equal(1, actual[1])
+    assert.is_false(actual[3].virt_lines_above)
     assert.are.equal(1, #actual[3].virt_lines)
     assert.are.equal("󰚩 latest λ", actual[3].virt_lines[1][1][1])
     local expected = { "request", "AI? question", "end" }
@@ -121,6 +121,39 @@ describe("Genie status display", function()
     assert.are.equal(expected, actual:sub(-3))
   end)
 
+  it("shows status below a single-line request at file line 1", function()
+    -- GIVEN a single-line request at file line 1.
+    local status, buf = given_status()
+    status:stop()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "AI! instruction" })
+    status = Status.new(buf, 0, 1, 0)
+    statuses[#statuses + 1] = status
+    -- WHEN the status renders.
+    status:render()
+    -- THEN the display appears below the request without changing file text.
+    local actual = when_display(status)
+    local expected = 0
+    assert.are.equal(expected, actual[1])
+    assert.is_false(actual[3].virt_lines_above)
+    assert.are.same({ "AI! instruction" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+  end)
+
+  it("moves status below the selection when preceding rows are removed", function()
+    -- GIVEN a selection moved away from file line 1.
+    local status, buf = given_status()
+    vim.api.nvim_buf_set_lines(buf, 0, 0, false, { "inserted" })
+    status:render()
+    assert.is_true(when_display(status)[3].virt_lines_above)
+    -- WHEN the preceding row is removed.
+    vim.api.nvim_buf_set_lines(buf, 0, 1, false, {})
+    status:render()
+    -- THEN the display returns below the entire selection.
+    local actual = when_display(status)
+    local expected = 1
+    assert.are.equal(expected, actual[1])
+    assert.is_false(actual[3].virt_lines_above)
+  end)
+
   it("follows inserted rows and restores marks after attachment", function()
     -- GIVEN a status whose selection moves after insertion.
     local status, buf = given_status()
@@ -128,15 +161,17 @@ describe("Genie status display", function()
     -- WHEN the status renders, detaches, and attaches again.
     status:render()
     assert.are.equal(1, when_display(status)[1])
+    assert.is_true(when_display(status)[3].virt_lines_above)
     assert.are.equal(2, status.marker)
     assert.are.equal(3, #vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}))
     status:detach()
     assert.are.same({}, vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}))
     status:attach(buf)
     -- THEN the display returns to the moved selection.
-    local actual = when_display(status)[1]
+    local actual = when_display(status)
     local expected = 1
-    assert.are.equal(expected, actual)
+    assert.are.equal(expected, actual[1])
+    assert.is_true(actual[3].virt_lines_above)
   end)
 
   it("rejects an unknown animation variant", function()

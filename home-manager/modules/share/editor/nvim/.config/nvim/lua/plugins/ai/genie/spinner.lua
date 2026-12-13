@@ -18,11 +18,11 @@ local variants = {
 ---@field buf? integer Attached buffer number.
 ---@field range_mark integer Mark that tracks selected rows.
 ---@field status_mark integer Mark that tracks the AI marker for cancellation.
----@field display_mark? integer Mark that shows status above the selection.
+---@field display_mark? integer Mark that shows status beside the selection.
 local Status = {}
 Status.__index = Status
 
----Create selection marks and show the initial status above the request.
+---Create selection marks and show the initial status.
 ---@param buf integer Buffer number.
 ---@param first integer First selected row, starting at 0.
 ---@param last integer Row after the selection.
@@ -96,7 +96,7 @@ function Status:attach(buf)
 end
 
 ---Keep the latest non-empty line. Blank updates do not erase useful activity.
----Agent text -> last non-empty line -> width limit -> status above selection.
+---Agent text -> last non-empty line -> width limit -> status display.
 ---@param text string Activity text, possibly with line breaks.
 function Status:update(text)
   -- Remove NUL before Vim string functions, which reject strings with NUL bytes.
@@ -113,8 +113,7 @@ function Status:update(text)
 end
 
 ---Show one temporary screen row. Keep file text unchanged.
----[spinner activity] <- screen row only
----[selected request] <- file text
+---Place status below selections at file line 1, where status above can be hidden.
 function Status:render()
   if not self.buf or not vim.api.nvim_buf_is_loaded(self.buf) then
     return
@@ -136,10 +135,12 @@ function Status:render()
     end
     text = text .. ending
   end
-  self.display_mark = vim.api.nvim_buf_set_extmark(self.buf, ns, self.first, 0, {
+  local above = self.first > 0
+  local row = above and self.first or self.last - 1
+  self.display_mark = vim.api.nvim_buf_set_extmark(self.buf, ns, row, 0, {
     id = self.display_mark,
     virt_lines = { { { prefix .. text, "Comment" } } },
-    virt_lines_above = true,
+    virt_lines_above = above,
   })
 end
 
