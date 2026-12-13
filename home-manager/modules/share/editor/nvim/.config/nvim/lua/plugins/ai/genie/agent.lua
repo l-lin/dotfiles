@@ -1,5 +1,5 @@
 local Status = require("plugins.ai.genie.spinner")
-local Pi = require("plugins.ai.genie.pi")
+local Pi = require("plugins.ai.genie.providers.pi")
 local Buffer = require("plugins.ai.genie.buffer")
 local BufferSession = require("plugins.ai.genie.buffer_session")
 local M = {}

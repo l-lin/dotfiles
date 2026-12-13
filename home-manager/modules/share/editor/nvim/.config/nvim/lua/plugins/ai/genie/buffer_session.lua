@@ -160,7 +160,7 @@ function M.start(request)
     socket = vim.fn.serverstart()
   end
   sessions[request.id] = { request = request, shared = { [canonical(request.path)] = true }, snapshots = {}, failures = 0 }
-  return { GENIE_SOCKET = socket, GENIE_ID = tostring(request.id), GENIE_NVIM = vim.v.progpath }, directory .. "/bridge.ts"
+  return { GENIE_SOCKET = socket, GENIE_ID = tostring(request.id), GENIE_NVIM = vim.v.progpath }, directory .. "/providers/pi/bridge.ts"
 end
 
 ---Remove the request so later tool calls cannot read or edit files through it.

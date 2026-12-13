@@ -46,7 +46,7 @@ const socket = resolve(".sandbox/2026-12-13-shared-buffers/insert.sock");
 const insertFile = resolve(".sandbox/2026-12-13-shared-buffers/insert.txt");
 await rm(socket, { force: true });
 await writeFile(insertFile, "alpha\nbeta\ngamma\n");
-const luaRoot = resolve(dirname(bridge), "../../../") + "/?.lua;";
+const luaRoot = resolve(dirname(bridge), "../../../../../") + "/?.lua;";
 const setup = `package.path=${JSON.stringify(luaRoot)}..package.path; vim.cmd.edit(${JSON.stringify(insertFile)}); local env=require('plugins.ai.genie.buffer_session').start({id=777,path=${JSON.stringify(insertFile)},kind='!'}); vim.g.shared_socket=env.GENIE_SOCKET; vim.api.nvim_win_set_cursor(0,{3,3})`;
 const editor = spawn(
   process.env.GENIE_NVIM,

@@ -247,7 +247,7 @@ describe("Genie buffer sessions", function()
     local actual
     local output = {}
     -- WHEN the Node integration test uses the real extension.
-    vim.fn.jobstart({ "node", vim.fn.fnamemodify(bridge, ":h") .. "/tests/bridge_spec.mjs" }, {
+    vim.fn.jobstart({ "node", vim.fn.fnamemodify(spec_path, ":h") .. "/tests/bridge_spec.mjs" }, {
       env = env,
       on_stdout = function(_, data) vim.list_extend(output, data) end,
       on_stderr = function(_, data) vim.list_extend(output, data) end,

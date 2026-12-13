@@ -6,7 +6,7 @@ end
 describe("Genie request lifecycle", function()
   local sandbox, initial_servers, captured, launch_failure, buf
   local original_system, original_notify, original_modules
-  local modules = { "plugins.ai.genie", "plugins.ai.genie.agent", "plugins.ai.genie.buffer_session", "plugins.ai.genie.pi" }
+  local modules = { "plugins.ai.genie", "plugins.ai.genie.agent", "plugins.ai.genie.buffer_session", "plugins.ai.genie.providers.pi" }
 
   local function given_request(kind)
     local path = sandbox .. "/request.lua"
