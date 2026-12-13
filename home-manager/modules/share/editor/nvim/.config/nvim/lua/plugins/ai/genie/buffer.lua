@@ -99,7 +99,7 @@ function M.apply_answer(request)
     return
   end
   vim.api.nvim_buf_set_lines(buf, first, last, false, answer)
-
+  require("plugins.ai.genie.buffer_session").autosave(buf)
 end
 
 ---Keep the marked line\'s indentation and comment style in the answer.

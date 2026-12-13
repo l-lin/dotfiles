@@ -21,6 +21,55 @@ local directory = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":h")
 ---@type string?
 local socket
 local MAX_FILE = 1024 * 1024
+local AUTOSAVE_DELAY_MS = 1000
+---@type table<integer, {timer: uv.uv_timer_t, stat?: uv.fs_stat.result}>
+local saves = {}
+
+---Use one timer per buffer so all agents save the current text together.
+---@param buf integer
+function M.autosave(buf)
+  local pending = saves[buf]
+  if pending and not pending.timer:is_closing() then
+    pending.timer:stop()
+    pending.timer:close()
+  end
+  local path = vim.api.nvim_buf_get_name(buf)
+  local stat
+  if pending then
+    stat = pending.stat
+  else
+    stat = vim.uv.fs_stat(path)
+  end
+  local timer
+  timer = vim.defer_fn(function()
+    -- A stopped timer can already have a callback in the main loop.
+    if not saves[buf] or saves[buf].timer ~= timer then
+      return
+    end
+    saves[buf] = nil
+    if not vim.api.nvim_buf_is_loaded(buf) or vim.api.nvim_buf_get_name(buf) ~= path then
+      return
+    end
+    if not vim.bo[buf].modified then
+      return
+    end
+    -- Use normal writes to retain write hooks and checks for external changes.
+    local ok, err = pcall(vim.api.nvim_buf_call, buf, function()
+      local current = vim.uv.fs_stat(path)
+      if (stat == nil) ~= (current == nil) or (stat and current and (
+        stat.ino ~= current.ino or stat.size ~= current.size
+        or stat.mtime.sec ~= current.mtime.sec or stat.mtime.nsec ~= current.mtime.nsec
+      )) then
+        error("The file changed on disk. Save the buffer manually.")
+      end
+      vim.cmd("silent update")
+    end)
+    if not ok then
+      vim.notify("Genie autosave failed: " .. tostring(err), vim.log.levels.ERROR)
+    end
+  end, AUTOSAVE_DELAY_MS)
+  saves[buf] = { timer = timer, stat = stat }
+end
 
 ---Resolve links so disk paths and buffer names identify the same file.
 ---@param path string
@@ -250,6 +299,7 @@ function M.dispatch(payload)
     if buf then
       if after ~= current then
         apply(buf, current, after)
+        M.autosave(buf)
       end
     else
       vim.fn.mkdir(vim.fs.dirname(path), "p")

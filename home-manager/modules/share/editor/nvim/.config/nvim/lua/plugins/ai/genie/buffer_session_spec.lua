@@ -9,7 +9,27 @@ describe("Genie buffer sessions", function()
   local sandbox, path, buf, request
   local requests, buffers
   local next_id = 1000
-  local original_system, original_notify
+  local original_system, original_notify, original_defer_fn
+  local timers, clock
+
+  local function given_timer(callback, delay)
+    local timer = { callback = callback, deadline = clock + delay, closed = false }
+    function timer:is_closing() return self.closed end
+    function timer:stop() self.closed = true end
+    function timer:close() self.closed = true end
+    timers[#timers + 1] = timer
+    return timer
+  end
+
+  local function when_time_passes(milliseconds)
+    clock = clock + milliseconds
+    for _, timer in ipairs(timers) do
+      if not timer.closed and timer.deadline <= clock then
+        timer.closed = true
+        timer.callback()
+      end
+    end
+  end
 
   local function given_buffer(name, lines)
     local file = sandbox .. "/" .. name
@@ -39,14 +59,16 @@ describe("Genie buffer sessions", function()
     sandbox = vim.fn.getcwd() .. "/.sandbox/2026-12-13-genie-specs/buffer-session"
     vim.fn.mkdir(sandbox, "p")
     requests, buffers = {}, {}
-    original_system, original_notify = vim.system, vim.notify
+    original_system, original_notify, original_defer_fn = vim.system, vim.notify, vim.defer_fn
+    timers, clock = {}, 0
+    vim.defer_fn = given_timer
     path, buf = given_buffer("source.txt", { "alpha", "beta", "gamma" })
     request = given_request(path)
   end)
 
   after_each(function()
     require("plugins.ai.genie.agent").cancel(true)
-    vim.system, vim.notify = original_system, original_notify
+    vim.system, vim.notify, vim.defer_fn = original_system, original_notify, original_defer_fn
     for _, session in ipairs(requests) do
       BufferSession.stop(session)
     end
@@ -55,6 +77,7 @@ describe("Genie buffer sessions", function()
         vim.api.nvim_buf_delete(buffer, { force = true })
       end
     end
+    when_time_passes(1000)
   end)
 
   it("preserves unsaved user text and separate undo steps when an agent edits", function()
@@ -74,6 +97,143 @@ describe("Genie buffer sessions", function()
     assert.are.same({ "alpha", "beta", "my gamma" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     vim.cmd("undo")
     assert.are.same({ "alpha", "beta", "gamma" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+  end)
+
+  it("autosaves current user text after the session stops and the user changes buffers", function()
+    -- GIVEN an AI edit and later user text with the real timer.
+    vim.defer_fn = original_defer_fn
+    when_tool(request, path, "read")
+    assert.is_nil(when_tool(request, path, "edit", { oldText = "beta", newText = "agent beta" }).error)
+    vim.api.nvim_buf_set_lines(buf, 2, 3, false, { "user gamma" })
+    BufferSession.stop(request)
+    -- WHEN the user changes buffers and the timer expires.
+    local _, other = given_buffer("other.txt", { "other" })
+    local actual = vim.wait(2000, function() return not vim.bo[buf].modified end, 10)
+    -- THEN disk contains both edits and the current buffer does not change.
+    local expected = { "alpha", "agent beta", "user gamma" }
+    assert.is_true(actual)
+    assert.are.same(expected, vim.fn.readfile(path))
+    assert.are.equal(other, vim.api.nvim_get_current_buf())
+  end)
+
+  it("restarts one autosave timer when two agents edit the same buffer", function()
+    -- GIVEN two sessions with the same snapshot.
+    local two = given_request(path)
+    when_tool(request, path, "read")
+    when_tool(two, path, "read")
+    assert.is_nil(when_tool(request, path, "edit", { oldText = "alpha", newText = "one" }).error)
+    when_time_passes(600)
+    local first = timers[1]
+    -- WHEN the second agent edits before the first timer expires.
+    assert.is_nil(when_tool(two, path, "edit", { oldText = "gamma", newText = "two" }).error)
+    assert.is_true(first:is_closing())
+    -- A canceled callback can already be queued in the real event loop.
+    first.callback()
+    when_time_passes(600)
+    -- THEN the first deadline does not save, and the new deadline saves both edits.
+    local expected = { "alpha", "beta", "gamma" }
+    assert.are.same(expected, vim.fn.readfile(path))
+    when_time_passes(399)
+    assert.is_true(vim.bo[buf].modified)
+    when_time_passes(1)
+    local actual = vim.bo[buf].modified
+    expected = { "one", "beta", "two" }
+    assert.is_false(actual)
+    assert.are.same(expected, vim.fn.readfile(path))
+  end)
+
+  it("autosaves an inserted answer with current user edits after the session stops", function()
+    -- GIVEN an unchanged question and user text in another line.
+    request.selected = { "beta" }
+    request.answer, request.prefix, request.suffix = "Answer.", "-- ", ""
+    request.status = { buf = buf, position = function() return 1, 2 end }
+    vim.api.nvim_buf_set_lines(buf, 2, 3, false, { "user gamma" })
+    BufferSession.stop(request)
+    -- WHEN the answer replaces the question and the autosave timer expires.
+    require("plugins.ai.genie.buffer").apply_answer(request)
+    assert.is_true(vim.bo[buf].modified)
+    when_time_passes(1000)
+    -- THEN disk contains the answer and current user text.
+    local actual = vim.fn.readfile(path)
+    local expected = { "alpha", "-- 🤖 Answer.", "user gamma" }
+    assert.are.same(expected, actual)
+    assert.is_false(vim.bo[buf].modified)
+  end)
+
+  it("autosaves a full buffer write", function()
+    -- GIVEN a current snapshot.
+    when_tool(request, path, "read")
+    -- WHEN the agent replaces the buffer and the timer expires.
+    assert.is_nil(when_tool(request, path, "write", { content = "replacement\n" }).error)
+    when_time_passes(1000)
+    local actual = vim.bo[buf].modified
+    -- THEN disk contains the replacement.
+    local expected = { "replacement" }
+    assert.is_false(actual)
+    assert.are.same(expected, vim.fn.readfile(path))
+  end)
+
+  it("does not autosave user-only edits after a rejected AI edit", function()
+    -- GIVEN a user edit that invalidates the snapshot.
+    when_tool(request, path, "read")
+    vim.api.nvim_buf_set_lines(buf, 1, 2, false, { "user text" })
+    -- WHEN the AI edit fails and one autosave interval passes.
+    local actual = when_tool(request, path, "edit", { oldText = "beta", newText = "agent beta" })
+    assert.is_not_nil(actual.error)
+    when_time_passes(1200)
+    -- THEN no timer exists and disk remains unchanged.
+    assert.are.equal(0, #timers)
+    local expected = { "alpha", "beta", "gamma" }
+    assert.are.same(expected, vim.fn.readfile(path))
+    assert.is_true(vim.bo[buf].modified)
+  end)
+
+  it("does not autosave an unloaded buffer", function()
+    -- GIVEN an AI edit with a pending autosave.
+    when_tool(request, path, "read")
+    assert.is_nil(when_tool(request, path, "edit", { oldText = "beta", newText = "agent beta" }).error)
+    -- WHEN the buffer is deleted before the timer expires.
+    vim.api.nvim_buf_delete(buf, { force = true })
+    when_time_passes(1200)
+    -- THEN disk remains unchanged.
+    local actual = vim.fn.readfile(path)
+    local expected = { "alpha", "beta", "gamma" }
+    assert.are.same(expected, actual)
+  end)
+
+  it("does not overwrite external disk changes during autosave", function()
+    -- GIVEN an AI edit followed by an external disk change.
+    when_tool(request, path, "read")
+    assert.is_nil(when_tool(request, path, "edit", { oldText = "beta", newText = "agent beta" }).error)
+    vim.fn.writefile({ "external text" }, path)
+    local time = os.time() + 5
+    assert(vim.uv.fs_utime(path, time, time))
+    local actual
+    vim.notify = function(message) actual = message end
+    -- WHEN the autosave timer expires.
+    when_time_passes(1000)
+    assert.is_not_nil(actual)
+    -- THEN external text remains on disk and AI text remains unsaved.
+    local expected = { "external text" }
+    assert.are.same(expected, vim.fn.readfile(path))
+    assert.is_true(vim.bo[buf].modified)
+  end)
+
+  it("reports autosave failures without forcing a readonly write", function()
+    -- GIVEN an AI edit followed by a readonly buffer.
+    when_tool(request, path, "read")
+    assert.is_nil(when_tool(request, path, "edit", { oldText = "beta", newText = "agent beta" }).error)
+    vim.bo[buf].readonly = true
+    local actual
+    vim.notify = function(message) actual = message end
+    -- WHEN the autosave timer expires.
+    when_time_passes(1000)
+    assert.is_not_nil(actual)
+    -- THEN the failure is reported and unsaved text remains in the buffer.
+    assert.truthy(actual:find("Genie autosave failed:", 1, true))
+    local expected = { "alpha", "beta", "gamma" }
+    assert.are.same(expected, vim.fn.readfile(path))
+    assert.is_true(vim.bo[buf].modified)
   end)
 
   it("stops after three stale edits without replacing user text", function()
