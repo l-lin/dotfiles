@@ -5,9 +5,9 @@
   "compaction": {
     "enabled": false
   },
-  "defaultModel": "gpt-6.2-sol",
+  "defaultModel": "gpt-6.1-sol",
   "defaultProvider": "github-copilot",
-  "defaultThinkingLevel": "high",
+  "defaultThinkingLevel": "medium",
   "defaultTools": [
     "+codemode"
   ],
@@ -17,7 +17,6 @@
     "github-copilot/gemini-4-neon",
     "github-copilot/gpt-6-luna",
     "github-copilot/gpt-6.1-sol",
-    "github-copilot/gpt-6.2-sol",
     "anthropic/claude-opus-5-5",
     "llama-cpp/qwen4"
   ],
