@@ -1,5 +1,5 @@
 /**
- * custom-editor — configurable vi/emacs editing + snippet autocomplete.
+ * AwesomeEditor supports configurable vi and emacs editing.
  *
  * Vi keybindings:
  *   Escape         insert → normal (in normal mode, aborts agent)
@@ -21,14 +21,6 @@
  *   Shift+Alt+I    start of line (insert mode shortcut)
  *   Alt+o          open line below (insert mode shortcut)
  *   Alt+Shift+O    open line above (insert mode shortcut)
- *
- * Snippet autocomplete:
- *   $ / ?          Auto-trigger autocomplete for $- and ?-prefixed snippets
- *   Tab/Enter      Apply selected completion (keeps trigger, e.g. "$date")
- *   Ctrl-E         Apply + expand immediately (e.g. "$da" → "2026-03-07")
- *
- * Dependencies:
- * - ../snippet/
  */
 
 import type {

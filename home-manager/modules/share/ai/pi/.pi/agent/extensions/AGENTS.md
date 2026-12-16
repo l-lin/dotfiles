@@ -40,21 +40,19 @@ This repo contains local Pi extensions. In practice, each top-level directory wi
    Do instead: keep each extension in its own top-level folder, with `index.ts` as the main entrypoint.
 4. **Prefer narrow edits.**
    Do instead: extend the nearest existing pattern before inventing a new one.
-5. **Shared snippet triggers are hyphenated, and discovery is separate from expansion.**
-   Do instead: allow `-` when parsing snippet prefixes in `awesome-editor/`, keep fuzzy autocomplete changes local there, and leave exact send-time replacement in `snippet/` alone unless expansion semantics must change.
-6. **Use Pi overlays and cursor-aware editor insertion for modal workflows.**
+5. **Use Pi overlays and cursor-aware editor insertion for modal workflows.**
    Do instead: build terminal dialogs with `ctx.ui.custom(..., { overlay: true })` and call `ctx.ui.pasteToEditor(...)` before the overlay's `done()` callback so the close-triggered render shows the inserted text while Pi preserves the composer cursor.
-7. **Keep extension-only settings under Pi's shared settings file.**
+6. **Keep extension-only settings under Pi's shared settings file.**
    Do instead: store them under `extensionSettings` in `~/.pi/agent/settings.json` and preserve sibling settings when updating the file.
-8. **Keep wrapped-row motion aligned with rendering.**
+7. **Keep wrapped-row motion aligned with rendering.**
    Do instead: reuse `ReplyRenderer.buildDisplayRows(...)` and filter out comment rows instead of duplicating the wrapping algorithm. For Markdown tables, map rows from their box-drawing boundaries rather than text lengths because width-dependent column sizing changes the rendered text.
-9. **Place prefills explicitly in Pi TUI inputs.**
+8. **Place prefills explicitly in Pi TUI inputs.**
    Do instead: after `Input.setValue(...)`, send the raw Ctrl-E sequence (`\x05`) when the caret must start at the end, because `setValue` preserves the existing caret position.
-10. **Prefer TEA for stateful Pi extension workflows.**
-    Do instead: model semantic state with tagged types, reducer messages, and ordered effects when practical, while keeping Pi/TUI inputs, callbacks, timers, clipboard access, and render requests in an imperative adapter.
-11. **Preserve state when rebuilding derived views.**
+9. **Prefer TEA for stateful Pi extension workflows.**
+   Do instead: model semantic state with tagged types, reducer messages, and ordered effects when practical, while keeping Pi/TUI inputs, callbacks, timers, clipboard access, and render requests in an imperative adapter.
+10. **Preserve state when rebuilding derived views.**
     Do instead: snapshot user-visible positions, selections, and decorations before width-dependent or otherwise derived layout changes, then restore them against the rebuilt view.
-12. **Keep shared Vim primitives pure and unit-agnostic.**
+11. **Keep shared Vim primitives pure and unit-agnostic.**
     Do instead: put motion algorithms and word classification in `vim/`, while keeping cursor models, keymaps, pending command state, rendering, and host effects in each extension.
 
 ## When you add, remove, or rename an extension
