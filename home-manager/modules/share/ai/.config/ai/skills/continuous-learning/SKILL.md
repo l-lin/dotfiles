@@ -45,7 +45,7 @@ Use that type when naming the skill directory, for example `.pi/skills/debugging
 
 - Search existing skills first. Update an existing skill when the new lesson extends it. Create a new skill only when the pattern is distinct.
 - Store skills in `.pi/skills/<type>-<short-description>/SKILL.md`, relative to current working directory.
-- Use the `writing-skill` skill to draft or revise skill content.
+- Use the `craft-skill` skill to draft or revise skill content.
 - Use `clear-writing` for the prose.
 - Keep skills general, actionable, and free of project-only details better suited for `AGENTS.md`.
 
