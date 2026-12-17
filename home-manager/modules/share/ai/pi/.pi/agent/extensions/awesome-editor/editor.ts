@@ -81,6 +81,15 @@ export class AwesomeEditor extends CustomEditor {
   }
 
   handleInput(data: string): void {
+    if (
+      (this.editorMode === "emacs" || this.viMode === "insert") &&
+      matchesKey(data, Key.ctrl("e")) &&
+      this.isShowingAutocomplete()
+    ) {
+      super.handleInput("\t");
+      return;
+    }
+
     if (this.editorMode === "emacs") {
       this.handleEmacsInputMode(data);
       return;

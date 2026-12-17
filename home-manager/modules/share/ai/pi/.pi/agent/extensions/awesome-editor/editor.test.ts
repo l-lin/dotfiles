@@ -139,6 +139,37 @@ for (const editorMode of ["emacs", "vi"] as const) {
   }
 
   for (const sequence of [CTRL_E, "\x1b[101;5u"]) {
+    test(`awesome-editor GIVEN ${editorMode} mode and selected autocomplete WHEN pressing ${JSON.stringify(sequence)} THEN it applies completion like Tab`, () => {
+      const editor = given_editor(editorMode);
+      editor.setAutocompleteProvider(given_baseAutocompleteProvider() as never);
+      editor.setText("/m tail");
+      for (let index = 0; index < " tail".length; index++) {
+        editor.handleInput(ESC_LEFT);
+      }
+      (editor as any).applyAutocompleteSuggestions(
+        {
+          items: [{ value: "/model" }, { value: "/models" }],
+          prefix: "/m",
+        },
+        "regular",
+      );
+      editor.handleInput("\x1b[B");
+
+      editor.handleInput(sequence);
+
+      const actual = {
+        text: editor.getText(),
+        cursor: editor.getCursor(),
+        autocomplete: editor.isShowingAutocomplete(),
+      };
+      const expected = {
+        text: "/models tail",
+        cursor: { line: 0, col: 7 },
+        autocomplete: false,
+      };
+      assert.deepEqual(actual, expected);
+    });
+
     for (const trigger of ["$date", "?q"]) {
       test(`awesome-editor GIVEN ${editorMode} mode and ${trigger} WHEN pressing ${JSON.stringify(sequence)} THEN it moves to line end without expansion`, () => {
         const editor = given_editor(editorMode);
