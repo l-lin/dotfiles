@@ -108,6 +108,8 @@
       #"burp-suite"
       # Web debugging Proxy application: https://www.charlesproxy.com/
       #"charles"
+      # PDF reader and editor: https://anoma.ly/darkline/
+      "darkline"
       # Agentic coding tool that lives in your terminal: https://github.com/anthropics/claude-code
       "claude-code@latest"
       # 👻 Ghostty is a fast, feature-rich, and cross-platform terminal emulator that uses platform-native UI and GPU acceleration: https://ghostty.org/
