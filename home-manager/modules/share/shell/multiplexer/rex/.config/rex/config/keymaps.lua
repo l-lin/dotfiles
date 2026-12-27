@@ -33,7 +33,7 @@ rex.action({
   run = yank_and_unselect,
 })
 rex.bind("ctrl+q>b", "pane.copy_mode.enter")
-rex.bind("copy/y", "copy_and_unselect")
+-- rex.bind("copy/y", "copy_and_unselect")
 rex.bind("ctrl+shift+c", "pane.copy")
 rex.bind("ctrl+shift+v", "pane.paste")
 
