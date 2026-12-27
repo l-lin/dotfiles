@@ -2,19 +2,19 @@
 
 [opener]
 edit = [
-	{ run = '${EDITOR:-nvim} "$@"', desc = "$EDITOR", block = true, for = "unix" },
+	{ run = '${EDITOR:-nvim} "%s"', desc = "$EDITOR", block = true, for = "unix" },
 ]
 edit-doc = [
-	{ run = 'soffice "$@"', desc = "Edit with Libre Office", for = "unix" },
+	{ run = 'soffice "%s"', desc = "Edit with Libre Office", for = "unix" },
 ]
 edit-image = [
-	{ run = 'gimp "$@"', desc = "Edit image", for = "unix" },
+	{ run = 'gimp "%s"', desc = "Edit image", for = "unix" },
 ]
 open-image = [
-	{ run = 'imv "$@"', desc = "Open image", for = "unix" },
+	{ run = 'imv "%s"', desc = "Open image", for = "unix" },
 ]
-open-pdf = [
-	{ run = 'zathura "$@"', desc = "Open PDF", for = "unix" },
+edit-pdf = [
+	{ run = '${PDF_EDITOR} "%s"', desc = "Edit PDF", for = "unix" },
 ]
 
 [[open.prepend_rules]]
@@ -23,7 +23,7 @@ use = [ "open-image", "edit-image", "reveal" ]
 
 [[open.prepend_rules]]
 mime = "application/pdf"
-use = [ "open-pdf", "open", "reveal" ]
+use = [ "edit-pdf", "open", "reveal" ]
 
 [[open.prepend_rules]]
 mime = "application/oasis.opendocument.*"
