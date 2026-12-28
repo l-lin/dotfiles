@@ -39,5 +39,15 @@ keybinding:
     gotoBottom: "G"
 
     prevScreenMode: "-"
+# Periodic update checks
+update:
+  # One of: 'prompt' (default) | 'background' | 'never'
+  # 'prompt': check for updates regularly, and remind you when there is one.
+  # 'background': like 'prompt', but if lazygit was installed from one of our
+  # release archives, install updates without asking.
+  # 'never': check for updates, and show a note in the bottom-right corner when
+  # there is one, but don't remind you of it. To turn off the checks, set 'days'
+  # to 0.
+  method: never
   '';
 }
