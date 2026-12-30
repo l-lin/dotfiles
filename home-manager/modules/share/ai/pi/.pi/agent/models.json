@@ -7,7 +7,7 @@
       "models": [
         {
           "id": "qwen4",
-          "contextWindow": 131072,
+          "contextWindow": 262144,
           "input": ["text", "image"],
           "reasoning": true
         }
