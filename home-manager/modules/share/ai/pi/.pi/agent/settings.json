@@ -5,9 +5,9 @@
   "compaction": {
     "enabled": false
   },
-  "defaultModel": "gpt-6.1-sol",
-  "defaultProvider": "github-copilot",
-  "defaultThinkingLevel": "medium",
+  "defaultModel": "qwen4",
+  "defaultProvider": "local",
+  "defaultThinkingLevel": "high",
   "defaultTools": [
     "+codemode"
   ],
@@ -18,7 +18,7 @@
     "github-copilot/gpt-6-luna",
     "github-copilot/gpt-6.1-sol",
     "anthropic/claude-opus-5-5",
-    "llama-cpp/qwen4"
+    "local/qwen4"
   ],
   "extensionSettings": {
     "askUserQuestion": {

@@ -1,6 +1,6 @@
 {
   "providers": {
-    "llama-cpp": {
+    "local": {
       "baseUrl": "http://localhost:11435/v1",
       "api": "openai-completions",
       "apiKey": "none",
