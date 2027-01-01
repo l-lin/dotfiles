@@ -48,6 +48,8 @@
       "atlassian/homebrew-acli"
       # For dox: https://github.com/bgreenwell/doxx
       #"bgreenwell/doxx"
+      # For splash: https://github.com/incoai/splash
+      "incoai/tap"
       # For numr: https://github.com/nasedkinpv/numr
       "nasedkinpv/tap"
       # For aerospace: https://github.com/nikitabobko/AeroSpace
@@ -89,6 +91,8 @@
       "mole"
       # Natural-language text calculator with TUI/CLI: variables, units, currencies, and live exchange rates:https://github.com/nasedkinpv/numr 
       "numr"
+      # A local inference engine for Apple silicon, built around the model: https://inco.ai/blog/splash/
+      "splash"
       # Customize themes, inject extensions, and unlock the full potential of your Spotify client: https://spicetify.app/
       "spicetify-cli"
       # Install and switch between multiple versions of Xcode: https://github.com/XcodesOrg/xcodes
