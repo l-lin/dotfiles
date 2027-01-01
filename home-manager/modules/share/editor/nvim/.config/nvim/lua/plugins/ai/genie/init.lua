@@ -4,8 +4,8 @@
 -- Only works with [pi](https://pid.dev).
 --
 
-local MODEL = "github-copilot/gpt-6.1-sol"
-local REASONING = "medium"
+local MODEL = "local/qwen4"
+local REASONING = "low"
 local SYSTEM_PROMPT = [[
 Read the entire source file and relevant project context before you answer or edit.
 Read each affected file in full before you edit it.
