@@ -87,14 +87,19 @@ function M.apply_answer(request)
     end)
   end
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-  local first, last = request.status:position()
+  ---`first` is the 0-based index of the request's first selected line in the buffer;
+  ---`last` is the exclusive end index (first + #request.selected), matching nvim_buf_set_lines.
+  ---Both become `nil` when the request range cannot be resolved or has changed.
+  ---@type integer?
+  local first, last
+  first, last = request.status:position()
   if request.status.buf ~= buf then
     first = find_range(lines, request.selected)
     last = first and first + #request.selected
   elseif request.conflict or not same_range(lines, first, last, request.selected) then
     first = nil
   end
-  if not first or not vim.bo[buf].modifiable or vim.bo[buf].readonly then
+  if not first or not last or not vim.bo[buf].modifiable or vim.bo[buf].readonly then
     show_answer(request, answer)
     return
   end

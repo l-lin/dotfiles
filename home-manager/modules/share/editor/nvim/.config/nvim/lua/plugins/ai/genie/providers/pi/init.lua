@@ -48,7 +48,7 @@ end
 ---@param request dotfiles.genie.Request
 ---@param record dotfiles.genie.PiEvent Pi JSON event.
 local function event(request, record)
-  if record.type == "message_start" and record.message.role == "assistant" then
+  if record.type == "message_start" and record.message and record.message.role == "assistant" then
     request.activity = ""
   elseif record.type == "message_update" then
     update_activity(request, record.assistantMessageEvent)
@@ -58,6 +58,10 @@ local function event(request, record)
     request.status:update("Tool: " .. record.toolName .. "\n" .. vim.json.encode(record.partialResult or {}))
   elseif record.type == "message_end" and record.message.role == "assistant" then
     local message = record.message
+    if not message then
+      request.failure = "Pi returned an empty message."
+      return
+    end
     request.completed = message.stopReason == "stop"
     if message.stopReason == "error" or message.stopReason == "aborted" then
       request.failure = message.errorMessage or "The agent failed or was aborted."

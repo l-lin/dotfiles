@@ -68,6 +68,7 @@ function M.autosave(buf)
       vim.notify("Genie autosave failed: " .. tostring(err), vim.log.levels.ERROR)
     end
   end, AUTOSAVE_DELAY_MS)
+  timer = assert(timer)
   saves[buf] = { timer = timer, stat = stat }
 end
 
@@ -123,7 +124,7 @@ local function contents(session, path)
     local fd = assert(vim.uv.fs_open(path, "r", 0))
     local ok, data = pcall(vim.uv.fs_read, fd, MAX_FILE + 1, 0)
     vim.uv.fs_close(fd)
-    if not ok or not data then
+    if not ok or type(data) ~= "string" then
       error("Cannot read the file.")
     end
     text = data
@@ -155,7 +156,7 @@ end
 local function apply(buf, before, after)
   local old = vim.split(before:gsub("\n$", ""), "\n", { plain = true })
   local new = vim.split(after:gsub("\n$", ""), "\n", { plain = true })
-  local hunks = vim.diff(table.concat(old, "\n") .. "\n", table.concat(new, "\n") .. "\n", {
+  local hunks = vim.text.diff(table.concat(old, "\n") .. "\n", table.concat(new, "\n") .. "\n", {
     result_type = "indices",
     algorithm = "histogram",
   })
@@ -164,7 +165,7 @@ local function apply(buf, before, after)
     -- Close the user's undo block before the first agent change.
     vim.cmd("let &l:undolevels = &l:undolevels")
     for i = #hunks, 1, -1 do
-      local h = hunks[i]
+      local h = assert(hunks)[i]
       local first = h[2] == 0 and h[1] or h[1] - 1
       local replacement = {}
       for row = h[3], h[3] + h[4] - 1 do
@@ -277,9 +278,10 @@ function M.dispatch(payload)
       end
       local base = snapshot and snapshot:find(old, 1, true)
       local first, last
-      if current then
-        first, last = current:find(old, 1, true)
+      if not current then
+        error("The file does not exist.")
       end
+      first, last = current:find(old, 1, true)
       if not base or snapshot:find(old, base + 1, true) or not first or current:find(old, first + 1, true) then
         stale(session)
       end
@@ -296,7 +298,7 @@ function M.dispatch(payload)
     if type(after) ~= "string" or #after > MAX_FILE or after:find("\0", 1, true) then
       error("Use text of at most 1 MiB without NUL bytes.")
     end
-    if buf then
+    if buf and current then
       if after ~= current then
         apply(buf, current, after)
         M.autosave(buf)
