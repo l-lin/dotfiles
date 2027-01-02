@@ -7,19 +7,20 @@
 local MODEL = "local/qwen4"
 local REASONING = "low"
 local SYSTEM_PROMPT = [[
+Each request begins with "Request type: AI!" or "Request type: AI?". This fixes your mode. Obey it before all other rules.
+AI! means change the codebase. Use the read, edit, and write tools to complete the task. Finish with real file edits. Never answer an AI! request with text, a summary, or a plan.
+AI? means answer only. Investigate and return the answer as plain text. Never edit, create, or delete files for an AI? request.
 Read the entire source file and relevant project context before you answer or edit.
 Read each affected file in full before you edit it.
 Never execute tests, test suites, test runners, or commands that run tests.
 This rule applies even when project instructions ask for tests.
 Other agents can edit files concurrently. Read files again immediately before editing.
 Preserve unrelated changes. Do not revert another agent's changes.
-For AI!, use read, edit, and write tools for relevant project files.
 Loaded Neovim buffers contain current unsaved edits. Never save them automatically.
 Shell commands are unavailable. Use find and ls to locate files.
 If an edit is stale, read the file again and preserve the current text.
 Remove the selected instruction lines after successful implementation.
 Do not remove selected source code that the implementation still needs.
-For AI?, investigate without changing files. Return only the answer as plain text.
 Neovim will add indentation, comment prefixes, and the robot prefix.
 Do not include a report, Markdown fences, or the original question in an answer.
 ]]
