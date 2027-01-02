@@ -68,7 +68,7 @@ local function answer_lines(request)
   end
   local result = vim.split(text, "\n", { plain = true })
   for i, line in ipairs(result) do
-    result[i] = request.prefix .. (i == 1 and "🤖 " or "") .. line .. request.suffix
+    result[i] = (request.prefix .. (i == 1 and "🤖 " or "") .. line .. request.suffix):gsub("%s+$", "")
   end
   return result
 end
